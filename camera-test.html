@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Golf swing app: camera test</title>
+<style>
+  :root { --bg:#f6f5f1; --ink:#1d2a24; --mute:#5d6b63; --line:#d9d6cc; --card:#fff; --accent:#1f5f46; --good:#1f7a4d; --warn:#b26a00; --bad:#a63a2b; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#121714; --ink:#e8ece9; --mute:#9aa8a0; --line:#2b352f; --card:#1a211d; --accent:#5fc08c; --good:#5fc08c; --warn:#e0a24a; --bad:#e1796a; } }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.5 -apple-system, system-ui, sans-serif; }
+  main { max-width:560px; margin:0 auto; padding:max(20px, env(safe-area-inset-top)) 16px 48px; }
+  h1 { font-size:1.35rem; margin:0 0 4px; }
+  .lead { color:var(--mute); margin:0 0 16px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; margin-bottom:14px; }
+  button { display:block; width:100%; background:var(--accent); color:#fff; border:0; border-radius:10px; padding:14px; font-size:1rem; font-weight:600; margin-top:10px; }
+  @media (prefers-color-scheme: dark) { button { color:#0c130f; } }
+  button.ghost { background:transparent; color:var(--accent); border:1px solid var(--accent); }
+  video { width:100%; max-height:46vh; background:#000; border-radius:8px; object-fit:contain; }
+  .row { display:flex; justify-content:space-between; gap:12px; border-top:1px solid var(--line); padding:8px 0; font-size:.95rem; }
+  .row span:first-child { color:var(--mute); }
+  .big { font-size:2.2rem; font-weight:700; line-height:1.1; margin:10px 0 6px; }
+  .verdict { padding:10px 12px; border-radius:8px; border:1px solid var(--line); }
+  .good { color:var(--good); } .warn { color:var(--warn); } .bad { color:var(--bad); }
+  #msg { color:var(--mute); min-height:1.4em; margin:8px 0 0; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Camera test</h1>
+  <p class="lead">This opens your rear camera and asks for 1080p at 60 fps. It then reports what Safari actually gives the page.</p>
+
+  <div class="card">
+    <video id="v" autoplay muted playsinline></video>
+    <button id="go">Start camera and measure</button>
+    <button id="copy" class="ghost" style="display:none">Copy result to send to Claude</button>
+    <p id="msg" aria-live="polite"></p>
+  </div>
+
+  <div class="card" id="out" style="display:none">
+    <div class="big" id="fps"></div>
+    <div class="verdict" id="verdict"></div>
+    <div class="row"><span>Asked for</span><span>1920x1080 at 60 fps</span></div>
+    <div class="row"><span>Camera gave</span><span id="size"></span></div>
+    <div class="row"><span>Camera reports</span><span id="rep"></span></div>
+    <div class="row"><span>Measured</span><span id="meas"></span></div>
+  </div>
+</main>
+<script>
+(function () {
+  var v = document.getElementById('v'), go = document.getElementById('go');
+  var msg = document.getElementById('msg'), out = document.getElementById('out');
+  var copy = document.getElementById('copy'), text = '';
+  var stream = null;
+
+  function med(a) { var s = a.slice().sort(function (x, y) { return x - y; }); return s[Math.floor(s.length / 2)]; }
+
+  function measure(track) {
+    return new Promise(function (resolve) {
+      var t = [];
+      function cb(now, meta) {
+        t.push(meta.mediaTime);
+        if (t.length < 120) v.requestVideoFrameCallback(cb); else done();
+      }
+      function done() {
+        var d = [];
+        for (var i = 1; i < t.length; i++) if (t[i] > t[i - 1]) d.push(t[i] - t[i - 1]);
+        resolve(d.length ? 1 / med(d) : 0);
+      }
+      if (!('requestVideoFrameCallback' in HTMLVideoElement.prototype)) { resolve(0); return; }
+      v.requestVideoFrameCallback(cb);
+      setTimeout(function () { if (t.length >= 10 && t.length < 120) done(); }, 6000);
+    });
+  }
+
+  go.addEventListener('click', function () {
+    go.disabled = true; msg.textContent = 'Asking for the camera...';
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      msg.textContent = 'This page cannot open the camera. Open it in Safari, not inside another app.'; go.disabled = false; return;
+    }
+    navigator.mediaDevices.getUserMedia({
+      audio: false,
+      video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 60, min: 30 } }
+    }).then(function (s) {
+      stream = s; v.srcObject = s;
+      var tr = s.getVideoTracks()[0], st = tr.getSettings();
+      msg.textContent = 'Measuring for a few seconds...';
+      return v.play().catch(function () {}).then(function () {
+        return new Promise(function (r) { setTimeout(r, 700); });
+      }).then(function () { return measure(tr); }).then(function (m) {
+        var st2 = tr.getSettings();
+        var rep = st2.frameRate ? Math.round(st2.frameRate) : 0;
+        var best = Math.max(rep, Math.round(m));
+        var cls, say;
+        if (best >= 55) { cls = 'good'; say = 'The page can get about ' + best + ' fps from your camera. Live recording in the app will work for tempo and impact timing.'; }
+        else if (best >= 28) { cls = 'warn'; say = 'The page only gets about ' + best + ' fps. Posture and head height will work, but tempo and impact timing will be rough.'; }
+        else { cls = 'bad'; say = 'The camera is not running at a usable frame rate. Tell Claude what you see.'; }
+        document.getElementById('fps').textContent = best + ' fps';
+        var vd = document.getElementById('verdict'); vd.className = 'verdict ' + cls; vd.textContent = say;
+        document.getElementById('size').textContent = (st2.width || '?') + ' x ' + (st2.height || '?');
+        document.getElementById('rep').textContent = rep ? rep + ' fps' : 'not reported';
+        document.getElementById('meas').textContent = m ? Math.round(m) + ' fps' : 'not measured';
+        out.style.display = 'block'; copy.style.display = 'block';
+        text = 'Camera test: ' + best + ' fps (reported ' + (rep || 'n/a') + ', measured ' + (m ? Math.round(m) : 'n/a') + '), ' + (st2.width || '?') + 'x' + (st2.height || '?') + '.';
+        msg.textContent = '';
+        go.disabled = false; go.textContent = 'Run again';
+        tr.stop();
+      });
+    }).catch(function (e) {
+      go.disabled = false;
+      msg.textContent = (e && e.name === 'NotAllowedError')
+        ? 'Camera permission was blocked. In Safari, tap the aA icon, then Website Settings, then allow Camera, and try again.'
+        : 'Could not start the camera: ' + (e && e.name ? e.name : 'unknown error');
+    });
+  });
+
+  copy.addEventListener('click', function () {
+    try { navigator.clipboard.writeText(text).then(function () { msg.textContent = 'Copied.'; }, function () { msg.textContent = 'Type this to Claude: ' + text; }); }
+    catch (e) { msg.textContent = 'Type this to Claude: ' + text; }
+  });
+})();
+</script>
+</body>
+</html>
