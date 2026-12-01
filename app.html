@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="en-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Swing">
+<title>Golf swing app</title>
+<style>
+  :root { --bg:#0f1512; --panel:#18211c; --line:#2b372f; --ink:#eaf0ec; --mute:#9baba3; --acc:#5fc08c; --warn:#e0a24a; --bad:#e1796a; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html, body { margin:0; height:100%; background:var(--bg); color:var(--ink); font:16px/1.45 -apple-system, system-ui, sans-serif; }
+  body { display:flex; flex-direction:column; height:100dvh; }
+  main { flex:1; overflow-y:auto; padding:max(12px, env(safe-area-inset-top)) 14px 14px; }
+  section[hidden] { display:none; }
+  nav { display:flex; border-top:1px solid var(--line); background:var(--panel); padding-bottom:env(safe-area-inset-bottom); }
+  nav button { flex:1; background:none; border:0; color:var(--mute); padding:14px 0; font-size:1rem; font-weight:600; }
+  nav button.on { color:var(--acc); }
+  h2 { font-size:1.15rem; margin:4px 0 10px; }
+  .box { position:relative; margin:0 auto 10px; background:#000; border-radius:12px; overflow:hidden; }
+  .box video, .box img, .box canvas { position:absolute; inset:0; width:100%; height:100%; }
+  .box video { object-fit:contain; }
+  #ghost { object-fit:contain; opacity:.32; pointer-events:none; display:none; }
+  #count { position:absolute; inset:0; display:none; align-items:center; justify-content:center; font-size:7rem; font-weight:800; color:#fff; text-shadow:0 2px 18px #000; background:rgba(0,0,0,.25); }
+  #badge { position:absolute; top:10px; left:10px; background:var(--bad); color:#fff; font-weight:700; padding:3px 10px; border-radius:20px; display:none; }
+  .box.rec { outline:4px solid var(--bad); outline-offset:-4px; }
+  .seg { display:flex; gap:8px; margin:8px 0; flex-wrap:wrap; }
+  .seg button, .btn { background:var(--panel); color:var(--ink); border:1px solid var(--line); border-radius:10px; padding:11px 14px; font-size:1rem; font-weight:600; }
+  .seg button.on { background:var(--acc); color:#0c130f; border-color:var(--acc); }
+  .seg button.topped.on { background:var(--bad); border-color:var(--bad); color:#fff; }
+  .seg button.other.on { background:var(--warn); border-color:var(--warn); color:#0c130f; }
+  .go { display:block; width:100%; background:var(--acc); color:#0c130f; border:0; border-radius:12px; padding:16px; font-size:1.1rem; font-weight:800; margin:8px 0; }
+  .go.stop { background:var(--bad); color:#fff; }
+  .row { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin:6px 0; color:var(--mute); font-size:.92rem; }
+  select { background:var(--panel); color:var(--ink); border:1px solid var(--line); border-radius:8px; padding:7px; font-size:.95rem; }
+  input[type=range] { width:100%; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:12px 14px; margin:10px 0; }
+  .item { display:flex; justify-content:space-between; gap:10px; padding:11px 0; border-top:1px solid var(--line); }
+  .item:first-child { border-top:0; }
+  .item small, .mute { color:var(--mute); }
+  .tag { font-weight:700; } .tag.topped { color:var(--bad); } .tag.fine { color:var(--acc); } .tag.other { color:var(--warn); }
+  #msg { color:var(--warn); min-height:1.3em; }
+  canvas#lines { touch-action:none; }
+</style>
+</head>
+<body>
+<main>
+
+  <section id="s-record">
+    <div class="box" id="stage">
+      <video id="live" autoplay muted playsinline></video>
+      <img id="ghost" alt="">
+      <div id="count"></div>
+      <div id="badge"></div>
+    </div>
+    <div class="seg" id="clubs">
+      <button data-club="Driver" class="on">Driver</button>
+      <button data-club="Iron">Iron</button>
+    </div>
+    <button class="go" id="go">Start swing</button>
+    <div class="row">
+      <label>Countdown <select id="cd"><option>3</option><option selected>5</option><option>8</option><option>10</option></select> s</label>
+      <label>Record <select id="len"><option>4</option><option selected>6</option><option>8</option><option>10</option></select> s</label>
+      <label><input type="checkbox" id="ghostOn" checked> Last setup overlay</label>
+      <button class="btn" id="flip" style="padding:7px 10px">Flip camera</button>
+    </div>
+    <div class="row" id="info"></div>
+    <div id="msg" aria-live="polite"></div>
+  </section>
+
+  <section id="s-review" hidden>
+    <div class="box" id="rvwrap">
+      <video id="rv" playsinline muted></video>
+      <canvas id="lines"></canvas>
+    </div>
+    <input type="range" id="scrub" min="0" max="1000" value="0">
+    <div class="row"><span id="time">0.00 / 0.00 s</span></div>
+    <div class="seg">
+      <button id="back">&#9664;&#9664; 1 frame</button>
+      <button id="play">Play</button>
+      <button id="fwd">1 frame &#9654;&#9654;</button>
+    </div>
+    <div class="seg" id="rates">
+      <button data-r="1">1x</button><button data-r="0.5">1/2</button><button data-r="0.25" class="on">1/4</button><button data-r="0.1">1/10</button>
+      <button id="loop">Loop</button>
+    </div>
+    <div class="row">Draw a line on the video by dragging your finger.
+      <button class="btn" id="undo" style="padding:7px 10px">Undo line</button>
+      <button class="btn" id="clear" style="padding:7px 10px">Clear lines</button></div>
+    <div class="card">
+      <div>How did the shot go?</div>
+      <div class="seg" id="outcome">
+        <button data-o="fine">Fine</button><button data-o="topped" class="topped">Topped</button><button data-o="other" class="other">Other</button>
+      </div>
+      <div class="seg" id="rclub">
+        <button data-club="Driver">Driver</button><button data-club="Iron">Iron</button>
+      </div>
+    </div>
+    <div class="seg">
+      <button class="btn" id="save">Save video file</button>
+      <button class="btn" id="del" style="color:var(--bad)">Delete swing</button>
+      <button class="btn" id="done">Done</button>
+    </div>
+  </section>
+
+  <section id="s-history" hidden>
+    <h2>History</h2>
+    <div class="card" id="stats"></div>
+    <div class="seg">
+      <button class="btn" id="export">Export log (JSON)</button>
+    </div>
+    <p class="mute" style="font-size:.9rem">Videos stay on this phone, in this browser. Safari can clear them if storage runs low, so save the ones you care about with "Save video file".</p>
+    <div class="card" id="list"></div>
+  </section>
+
+</main>
+<nav>
+  <button id="n-record" class="on">Record</button>
+  <button id="n-history">History</button>
+</nav>
+
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var wait = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
+
+  /* ---------- storage (on this phone only) ---------- */
+  var dbp = new Promise(function (res, rej) {
+    var r = indexedDB.open('golf-swing-app', 1);
+    r.onupgradeneeded = function () {
+      var d = r.result;
+      d.createObjectStore('swings', { keyPath: 'id' });
+      d.createObjectStore('kv');
+    };
+    r.onsuccess = function () { res(r.result); };
+    r.onerror = function () { rej(r.error); };
+  });
+  function tx(store, mode, fn) {
+    return dbp.then(function (db) {
+      return new Promise(function (res, rej) {
+        var t = db.transaction(store, mode), req = fn(t.objectStore(store));
+        t.oncomplete = function () { res(req && req.result); };
+        t.onerror = t.onabort = function () { rej(t.error); };
+      });
+    });
+  }
+  var putSwing = function (s) { return tx('swings', 'readwrite', function (st) { return st.put(s); }); };
+  var getSwing = function (id) { return tx('swings', 'readonly', function (st) { return st.get(id); }); };
+  var allSwings = function () { return tx('swings', 'readonly', function (st) { return st.getAll(); }); };
+  var delSwing = function (id) { return tx('swings', 'readwrite', function (st) { return st.delete(id); }); };
+  var kvGet = function (k) { return tx('kv', 'readonly', function (st) { return st.get(k); }); };
+  var kvSet = function (k, v) { return tx('kv', 'readwrite', function (st) { return st.put(v, k); }); };
+  try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
+
+  var pref = {
+    get: function (k, d) { try { var v = localStorage.getItem('gs.' + k); return v === null ? d : v; } catch (e) { return d; } },
+    set: function (k, v) { try { localStorage.setItem('gs.' + k, v); } catch (e) {} }
+  };
+
+  /* ---------- layout helper: fit a box to a ratio inside the screen ---------- */
+  function fit(el, ratio, maxFrac) {
+    var availW = el.parentNode.clientWidth;
+    var maxH = Math.max(200, window.innerHeight * maxFrac);
+    var w = Math.min(availW, maxH * ratio);
+    el.style.width = Math.round(w) + 'px';
+    el.style.height = Math.round(w / ratio) + 'px';
+  }
+
+  /* ---------- screens ---------- */
+  var screen = 'record';
+  function show(name) {
+    screen = name;
+    ['record', 'review', 'history'].forEach(function (n) { $('s-' + n).hidden = (n !== name); });
+    $('n-record').className = (name === 'record' || name === 'review') ? 'on' : '';
+    $('n-history').className = name === 'history' ? 'on' : '';
+    if (name === 'record') { startCamera(); refreshGhost(); fit($('stage'), camRatio, 0.56); }
+    else stopCamera();
+    if (name !== 'review') { cancelAnimationFrame(raf); var v = $('rv'); v.pause(); }
+    if (name === 'history') renderHistory();
+    window.scrollTo(0, 0);
+  }
+  $('n-record').onclick = function () { show('record'); };
+  $('n-history').onclick = function () { show('history'); };
+
+  /* ---------- camera ---------- */
+  var stream = null, facing = 'environment', camInfo = { w: 1080, h: 1920, fps: 30 }, camRatio = 9 / 16;
+  var live = $('live');
+  function say(t) { $('msg').textContent = t || ''; }
+  function stopCamera() {
+    if (stream) { stream.getTracks().forEach(function (t) { t.stop(); }); stream = null; }
+    live.srcObject = null;
+  }
+  function startCamera() {
+    if (stream || recording) return Promise.resolve();
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      say('This browser cannot open the camera. Open the page in Safari.'); return Promise.resolve();
+    }
+    return navigator.mediaDevices.getUserMedia({
+      audio: false,
+      video: { facingMode: { ideal: facing }, width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 60, min: 30 } }
+    }).then(function (s) {
+      stream = s; live.srcObject = s;
+      var st = s.getVideoTracks()[0].getSettings();
+      camInfo = { w: st.width || 1080, h: st.height || 1920, fps: Math.round(st.frameRate || 30) };
+      camRatio = camInfo.w / camInfo.h;
+      fit($('stage'), camRatio, 0.56);
+      $('info').textContent = 'Camera: ' + camInfo.w + 'x' + camInfo.h + ' at ' + camInfo.fps + ' fps';
+      say('');
+      return live.play().catch(function () {});
+    }).catch(function (e) {
+      say(e && e.name === 'NotAllowedError'
+        ? 'Camera is blocked. In Safari tap the aA icon, then Website Settings, and allow Camera.'
+        : 'Could not start the camera (' + (e && e.name ? e.name : 'error') + ').');
+    });
+  }
+  $('flip').onclick = function () { facing = facing === 'environment' ? 'user' : 'environment'; stopCamera(); startCamera(); };
+  window.addEventListener('resize', function () {
+    if (screen === 'record') fit($('stage'), camRatio, 0.56);
+    if (screen === 'review') { fitReview(); }
+  });
+
+  /* ---------- sound and screen cues ---------- */
+  var ac = null, silentEl = null;
+  function ensureAudio() {
+    try {
+      ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+      if (ac.state === 'suspended') ac.resume();
+      // A silent looping clip switches iPhone audio to "playback" so beeps still sound when the ring switch is on silent.
+      if (!silentEl) {
+        silentEl = document.createElement('audio');
+        silentEl.src = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';
+        silentEl.loop = true; silentEl.setAttribute('playsinline', '');
+      }
+      silentEl.play().catch(function () {});
+    } catch (e) {}
+  }
+  function beep(freq, dur) {
+    if (!ac) return;
+    try {
+      var o = ac.createOscillator(), g = ac.createGain();
+      o.frequency.value = freq; g.gain.value = 0.25; o.connect(g); g.connect(ac.destination);
+      o.start(); o.stop(ac.currentTime + dur);
+    } catch (e) {}
+  }
+  var wake = null;
+  function lockScreen() { try { if (navigator.wakeLock) navigator.wakeLock.request('screen').then(function (w) { wake = w; }, function () {}); } catch (e) {} }
+  function unlockScreen() { try { if (wake) { wake.release(); wake = null; } } catch (e) {} }
+
+  /* ---------- setup overlay from the last swing ---------- */
+  var ghostUrl = null;
+  function refreshGhost() {
+    kvGet('ghost').then(function (b) {
+      var img = $('ghost');
+      if (ghostUrl) { URL.revokeObjectURL(ghostUrl); ghostUrl = null; }
+      if (b && $('ghostOn').checked) { ghostUrl = URL.createObjectURL(b); img.src = ghostUrl; img.style.display = 'block'; }
+      else img.style.display = 'none';
+    }).catch(function () {});
+  }
+  $('ghostOn').checked = pref.get('ghost', '1') === '1';
+  $('ghostOn').onchange = function () { pref.set('ghost', this.checked ? '1' : '0'); refreshGhost(); };
+
+  function snap(v) {
+    return new Promise(function (res) {
+      var w = v.videoWidth, h = v.videoHeight;
+      if (!w) { res(null); return; }
+      var s = Math.min(1, 720 / Math.max(w, h)), c = document.createElement('canvas');
+      c.width = Math.round(w * s); c.height = Math.round(h * s);
+      c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
+      c.toBlob(function (b) { res(b); }, 'image/jpeg', 0.7);
+    });
+  }
+
+  /* ---------- tag pickers ---------- */
+  var club = pref.get('club', 'Driver');
+  function paintClub() {
+    Array.prototype.forEach.call($('clubs').children, function (b) { b.className = b.dataset.club === club ? 'on' : ''; });
+  }
+  paintClub();
+  $('clubs').onclick = function (e) { var c = e.target.dataset && e.target.dataset.club; if (c) { club = c; pref.set('club', c); paintClub(); } };
+  ['cd', 'len'].forEach(function (id) {
+    $(id).value = pref.get(id, $(id).value);
+    $(id).onchange = function () { pref.set(id, this.value); };
+  });
+
+  /* ---------- record ---------- */
+  var recording = false, cancelFlag = false, stopNow = false;
+  function pickMime() {
+    var c = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'];
+    if (!window.MediaRecorder) return '';
+    for (var i = 0; i < c.length; i++) if (MediaRecorder.isTypeSupported(c[i])) return c[i];
+    return '';
+  }
+  function setGo(text, stop) { var g = $('go'); g.textContent = text; g.className = 'go' + (stop ? ' stop' : ''); }
+  function showCount(t) { var c = $('count'); c.textContent = t; c.style.display = t === '' ? 'none' : 'flex'; }
+
+  $('go').onclick = function () {
+    if (recording) { if ($('badge').style.display === 'block') stopNow = true; else cancelFlag = true; return; }
+    runSwing();
+  };
+
+  function runSwing() {
+    if (!stream) { say('The camera is not on yet. Allow it and try again.'); startCamera(); return; }
+    recording = true; cancelFlag = false; stopNow = false; say('');
+    ensureAudio(); lockScreen();
+    var cd = +$('cd').value, len = +$('len').value;
+    setGo('Cancel', true);
+    var chain = Promise.resolve();
+    for (var i = cd; i > 0; i--) (function (n) {
+      chain = chain.then(function () {
+        if (cancelFlag) return;
+        showCount(n); beep(n <= 3 ? 880 : 660, 0.12);
+        return wait(1000);
+      });
+    })(i);
+    chain.then(function () {
+      if (cancelFlag) { endRun(); return; }
+      showCount('');
+      return snap(live).then(function (ghostBlob) { return doRecord(len, ghostBlob); });
+    }).catch(function (e) { say('Recording failed: ' + (e && e.message ? e.message : e)); endRun(); });
+  }
+
+  function endRun() {
+    recording = false; showCount(''); setGo('Start swing', false);
+    $('badge').style.display = 'none'; $('stage').classList.remove('rec'); unlockScreen();
+  }
+
+  function doRecord(len, ghostBlob) {
+    var mime = pickMime(), opts = { videoBitsPerSecond: 12000000 };
+    if (mime) opts.mimeType = mime;
+    var rec = new MediaRecorder(stream, opts), chunks = [];
+    rec.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
+    var stopped = new Promise(function (r) { rec.onstop = r; });
+    var t0 = Date.now();
+    rec.start();
+    beep(1200, 0.35);
+    $('stage').classList.add('rec'); $('badge').style.display = 'block'; setGo('Stop', true);
+    var tick = setInterval(function () { $('badge').textContent = 'REC ' + ((Date.now() - t0) / 1000).toFixed(1) + ' s'; }, 100);
+    var ended = false;
+    function stop() { if (ended) return; ended = true; clearInterval(tick); try { rec.stop(); } catch (e) {} }
+    var poll = setInterval(function () { if (stopNow || Date.now() - t0 >= len * 1000) { clearInterval(poll); stop(); } }, 50);
+    return stopped.then(function () {
+      beep(900, 0.12); setTimeout(function () { beep(900, 0.12); }, 220);
+      var type = rec.mimeType || mime || 'video/mp4';
+      var swing = {
+        id: Date.now(), club: club, outcome: null, mime: type,
+        w: camInfo.w, h: camInfo.h, fps: camInfo.fps, dur: (Date.now() - t0) / 1000,
+        lines: [], blob: new Blob(chunks, { type: type })
+      };
+      endRun();
+      return putSwing(swing).then(function () {
+        return ghostBlob ? kvSet('ghost', ghostBlob) : null;
+      }).then(function () { openReview(swing.id); });
+    });
+  }
+
+  /* ---------- review ---------- */
+  var cur = null, curUrl = null, lines = [], draft = null, raf = 0;
+  var rv = $('rv'), cv = $('lines'), ctx = cv.getContext('2d');
+  function fitReview() {
+    var r = (rv.videoWidth && rv.videoHeight) ? rv.videoWidth / rv.videoHeight : (cur ? cur.w / cur.h : 9 / 16);
+    fit($('rvwrap'), r, 0.55);
+    var dpr = window.devicePixelRatio || 1, el = $('rvwrap');
+    cv.width = Math.round(el.clientWidth * dpr); cv.height = Math.round(el.clientHeight * dpr);
+    drawLines();
+  }
+  function dur() { return (rv.duration && isFinite(rv.duration)) ? rv.duration : (cur ? cur.dur : 0); }
+  function drawLines() {
+    var dpr = window.devicePixelRatio || 1, W = cv.width, H = cv.height;
+    ctx.clearRect(0, 0, W, H);
+    ctx.lineWidth = 3 * dpr; ctx.lineCap = 'round'; ctx.strokeStyle = '#d7ff3f';
+    lines.concat(draft ? [draft] : []).forEach(function (l) {
+      ctx.beginPath(); ctx.moveTo(l[0] * W, l[1] * H); ctx.lineTo(l[2] * W, l[3] * H); ctx.stroke();
+    });
+  }
+  function point(e) {
+    var r = cv.getBoundingClientRect();
+    return { x: Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), y: Math.min(1, Math.max(0, (e.clientY - r.top) / r.height)) };
+  }
+  cv.addEventListener('pointerdown', function (e) { cv.setPointerCapture(e.pointerId); var p = point(e); draft = [p.x, p.y, p.x, p.y]; });
+  cv.addEventListener('pointermove', function (e) { if (!draft) return; var p = point(e); draft[2] = p.x; draft[3] = p.y; drawLines(); });
+  cv.addEventListener('pointerup', function () {
+    if (!draft) return;
+    var d = Math.hypot((draft[2] - draft[0]) * cv.clientWidth, (draft[3] - draft[1]) * cv.clientHeight);
+    if (d > 10) { lines.push(draft); saveCur(); }
+    draft = null; drawLines();
+  });
+  function saveCur() { if (cur) { cur.lines = lines; putSwing(cur); } }
+  $('undo').onclick = function () { lines.pop(); saveCur(); drawLines(); };
+  $('clear').onclick = function () { lines = []; saveCur(); drawLines(); };
+
+  function paintReview() {
+    Array.prototype.forEach.call($('outcome').children, function (b) { b.className = (b.dataset.o === cur.outcome ? 'on ' : '') + b.dataset.o; });
+    Array.prototype.forEach.call($('rclub').children, function (b) { b.className = b.dataset.club === cur.club ? 'on' : ''; });
+  }
+  $('outcome').onclick = function (e) { var o = e.target.dataset && e.target.dataset.o; if (o && cur) { cur.outcome = o; saveCur(); paintReview(); } };
+  $('rclub').onclick = function (e) { var c = e.target.dataset && e.target.dataset.club; if (c && cur) { cur.club = c; saveCur(); paintReview(); } };
+
+  function setRate(r) {
+    rv.playbackRate = r;
+    Array.prototype.forEach.call($('rates').querySelectorAll('[data-r]'), function (b) { b.className = (+b.dataset.r === r) ? 'on' : ''; });
+  }
+  $('rates').onclick = function (e) {
+    if (e.target.dataset && e.target.dataset.r) setRate(+e.target.dataset.r);
+    if (e.target.id === 'loop') { rv.loop = !rv.loop; e.target.className = rv.loop ? 'on' : ''; }
+  };
+  $('play').onclick = function () {
+    if (rv.paused) { if (rv.ended || rv.currentTime >= dur() - 0.05) rv.currentTime = 0; rv.play(); } else rv.pause();
+  };
+  rv.onplay = function () { $('play').textContent = 'Pause'; };
+  rv.onpause = function () { $('play').textContent = 'Play'; };
+  rv.onended = function () { $('play').textContent = 'Play'; };
+  function step(dir) { rv.pause(); var f = 1 / ((cur && cur.fps) || 60); rv.currentTime = Math.max(0, Math.min(dur(), rv.currentTime + dir * f)); }
+  $('back').onclick = function () { step(-1); };
+  $('fwd').onclick = function () { step(1); };
+  $('scrub').oninput = function () { rv.pause(); rv.currentTime = (this.value / 1000) * dur(); };
+  function tickReview() {
+    var D = dur();
+    if (D) { $('scrub').value = Math.round(rv.currentTime / D * 1000); $('time').textContent = rv.currentTime.toFixed(2) + ' / ' + D.toFixed(2) + ' s'; }
+    raf = requestAnimationFrame(tickReview);
+  }
+
+  function openReview(id) {
+    return getSwing(id).then(function (s) {
+      if (!s) return;
+      cur = s; lines = s.lines || [];
+      if (curUrl) URL.revokeObjectURL(curUrl);
+      curUrl = URL.createObjectURL(s.blob);
+      show('review');
+      rv.onloadedmetadata = function () { fitReview(); rv.currentTime = 0; };
+      rv.src = curUrl; rv.load(); rv.loop = false; $('loop').className = '';
+      setRate(0.25); fitReview(); paintReview();
+      cancelAnimationFrame(raf); tickReview();
+    });
+  }
+  $('done').onclick = function () { show('record'); };
+  $('del').onclick = function () {
+    if (!cur || !confirm('Delete this swing from this phone?')) return;
+    delSwing(cur.id).then(function () { cur = null; show('history'); });
+  };
+  function download(blob, name) {
+    var a = document.createElement('a'), u = URL.createObjectURL(blob);
+    a.href = u; a.download = name; document.body.appendChild(a); a.click();
+    setTimeout(function () { URL.revokeObjectURL(u); a.remove(); }, 4000);
+  }
+  $('save').onclick = function () {
+    if (!cur) return;
+    var ext = /mp4/.test(cur.mime) ? 'mp4' : 'webm';
+    download(cur.blob, 'swing-' + cur.club.toLowerCase() + '-' + cur.id + '.' + ext);
+  };
+
+  /* ---------- history ---------- */
+  function rate(list) {
+    var t = list.filter(function (s) { return s.outcome; });
+    var top = t.filter(function (s) { return s.outcome === 'topped'; }).length;
+    return t.length ? top + ' of ' + t.length + ' topped (' + Math.round(top / t.length * 100) + '%)' : 'no outcomes tagged yet';
+  }
+  function renderHistory() {
+    allSwings().then(function (all) {
+      all.sort(function (a, b) { return b.id - a.id; });
+      var week = Date.now() - 7 * 864e5, stats = $('stats');
+      stats.textContent = '';
+      var h = document.createElement('div');
+      h.textContent = all.length + ' swings logged';
+      h.className = 'tag'; stats.appendChild(h);
+      ['Driver', 'Iron'].forEach(function (c) {
+        var mine = all.filter(function (s) { return s.club === c; });
+        var d = document.createElement('div'); d.className = 'mute';
+        d.textContent = c + ': all time, ' + rate(mine) + '. Last 7 days, ' + rate(mine.filter(function (s) { return s.id >= week; })) + '.';
+        stats.appendChild(d);
+      });
+      var list = $('list'); list.textContent = '';
+      if (!all.length) { list.textContent = 'No swings yet. Record one on the first tab.'; return; }
+      all.forEach(function (s) {
+        var row = document.createElement('div'); row.className = 'item'; row.style.cursor = 'pointer';
+        var l = document.createElement('div'), r = document.createElement('div');
+        l.textContent = new Date(s.id).toLocaleString('en-CA', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + ' · ' + s.club;
+        var sm = document.createElement('small'); sm.textContent = ' ' + s.dur.toFixed(1) + ' s'; l.appendChild(sm);
+        r.className = 'tag ' + (s.outcome || ''); r.textContent = s.outcome ? s.outcome : 'tag it';
+        row.appendChild(l); row.appendChild(r);
+        row.onclick = function () { openReview(s.id); };
+        list.appendChild(row);
+      });
+    });
+  }
+  $('export').onclick = function () {
+    allSwings().then(function (all) {
+      var out = all.map(function (s) { return { id: s.id, time: new Date(s.id).toISOString(), club: s.club, outcome: s.outcome, width: s.w, height: s.h, fps: s.fps, seconds: s.dur, lines: s.lines }; });
+      download(new Blob([JSON.stringify(out, null, 2)], { type: 'application/json' }), 'golf-swing-log.json');
+    });
+  };
+
+  /* ---------- start ---------- */
+  show('record');
+})();
+</script>
+</body>
+</html>
