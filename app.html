@@ -6,111 +6,206 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Swing">
+<meta name="theme-color" content="#0b0f0d">
 <title>Golf swing app</title>
 <style>
-  :root { --bg:#0f1512; --panel:#18211c; --line:#2b372f; --ink:#eaf0ec; --mute:#9baba3; --acc:#5fc08c; --warn:#e0a24a; --bad:#e1796a; }
+  :root { --bg:#0f1512; --panel:#0b0f0d; --card:#161e1a; --line:#26322b; --ink:#eaf0ec; --mute:#93a39b; --acc:#5fc08c; --bad:#e1796a; --warn:#e0a24a; }
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
   html, body { margin:0; height:100%; background:var(--bg); color:var(--ink); font:16px/1.45 -apple-system, system-ui, sans-serif; }
   body { display:flex; flex-direction:column; height:100dvh; }
-  main { flex:1; overflow-y:auto; padding:max(12px, env(safe-area-inset-top)) 14px 14px; }
-  section[hidden] { display:none; }
+  main { flex:1; min-height:0; overflow-y:auto; padding:max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) 12px max(12px, env(safe-area-inset-left)); }
+  section[hidden] { display:none !important; }
   nav { display:flex; border-top:1px solid var(--line); background:var(--panel); padding-bottom:env(safe-area-inset-bottom); }
-  nav button { flex:1; background:none; border:0; color:var(--mute); padding:14px 0; font-size:1rem; font-weight:600; }
+  nav button { flex:1; background:none; border:0; color:var(--mute); padding:13px 0; font-size:1rem; font-weight:600; }
   nav button.on { color:var(--acc); }
   h2 { font-size:1.15rem; margin:4px 0 10px; }
-  .box { position:relative; margin:0 auto 10px; background:#000; border-radius:12px; overflow:hidden; }
+
+  /* Video beside a dark data panel. On a phone held upright the panel sits under the video. */
+  .split { display:flex; flex-direction:column; gap:12px; }
+  .vcol { display:flex; flex-direction:column; min-width:0; }
+  .boxwrap { display:flex; justify-content:center; }
+  .panel { background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:12px 14px; }
+  @media (orientation: landscape) and (min-width: 600px) {
+    .split { flex-direction:row; height:100%; }
+    .vcol { flex:1 1 auto; height:100%; }
+    .boxwrap { flex:1 1 auto; min-height:0; align-items:center; }
+    .panel { flex:0 0 340px; height:100%; overflow-y:auto; }
+    nav button { padding:9px 0; }
+  }
+
+  .box { position:relative; background:#000; border-radius:12px; overflow:hidden; }
   .box video, .box img, .box canvas { position:absolute; inset:0; width:100%; height:100%; }
   .box video { object-fit:contain; }
   #ghost { object-fit:contain; opacity:.32; pointer-events:none; display:none; }
   #count { position:absolute; inset:0; display:none; align-items:center; justify-content:center; font-size:7rem; font-weight:800; color:#fff; text-shadow:0 2px 18px #000; background:rgba(0,0,0,.25); }
   #badge { position:absolute; top:10px; left:10px; background:var(--bad); color:#fff; font-weight:700; padding:3px 10px; border-radius:20px; display:none; }
   .box.rec { outline:4px solid var(--bad); outline-offset:-4px; }
-  .seg { display:flex; gap:8px; margin:8px 0; flex-wrap:wrap; }
-  .seg button, .btn { background:var(--panel); color:var(--ink); border:1px solid var(--line); border-radius:10px; padding:11px 14px; font-size:1rem; font-weight:600; }
+  canvas#lines { touch-action:none; }
+
+  .ph { font-size:.78rem; text-transform:uppercase; letter-spacing:.06em; color:var(--mute); margin:14px 0 6px; }
+  .ph:first-child { margin-top:2px; }
+  .seg { display:flex; gap:8px; flex-wrap:wrap; margin:6px 0; }
+  .seg button, .btn { background:var(--card); color:var(--ink); border:1px solid var(--line); border-radius:10px; padding:10px 13px; font-size:.98rem; font-weight:600; }
   .seg button.on { background:var(--acc); color:#0c130f; border-color:var(--acc); }
-  .seg button.topped.on { background:var(--bad); border-color:var(--bad); color:#fff; }
-  .seg button.other.on { background:var(--warn); border-color:var(--warn); color:#0c130f; }
-  .go { display:block; width:100%; background:var(--acc); color:#0c130f; border:0; border-radius:12px; padding:16px; font-size:1.1rem; font-weight:800; margin:8px 0; }
+  .seg.big button { flex:1; padding:14px 6px; font-size:1.05rem; }
+  .btn.small { padding:7px 10px; font-size:.9rem; }
+  .btn.danger { color:var(--bad); }
+  .btn.primary { background:var(--acc); color:#0c130f; border-color:var(--acc); }
+  .go { display:block; width:100%; background:var(--acc); color:#0c130f; border:0; border-radius:12px; padding:16px; font-size:1.1rem; font-weight:800; margin:4px 0 8px; }
   .go.stop { background:var(--bad); color:#fff; }
   .row { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin:6px 0; color:var(--mute); font-size:.92rem; }
-  select { background:var(--panel); color:var(--ink); border:1px solid var(--line); border-radius:8px; padding:7px; font-size:.95rem; }
-  input[type=range] { width:100%; }
-  .card { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:12px 14px; margin:10px 0; }
-  .item { display:flex; justify-content:space-between; gap:10px; padding:11px 0; border-top:1px solid var(--line); }
+  select { background:var(--card); color:var(--ink); border:1px solid var(--line); border-radius:8px; padding:7px; font-size:.95rem; }
+  .kv { display:flex; justify-content:space-between; gap:10px; padding:5px 0; border-top:1px solid var(--line); font-size:.95rem; }
+  .kv:first-child { border-top:0; }
+  .kv b { font-weight:600; font-variant-numeric:tabular-nums; text-align:right; }
+  .mute { color:var(--mute); }
+  .note { color:var(--warn); font-size:.9rem; min-height:1.2em; }
+  .head { font-weight:700; }
+
+  /* Phase tabs */
+  .tabs { display:flex; border:1px solid var(--line); border-radius:10px; overflow:hidden; }
+  .tabs button { flex:1; background:var(--card); color:var(--mute); border:0; border-left:1px solid var(--line); padding:9px 4px; font-size:.92rem; font-weight:600; }
+  .tabs button:first-child { border-left:0; }
+  .tabs button.on { color:var(--ink); box-shadow:inset 0 -3px 0 var(--acc); }
+  .tabs button small { display:block; font-weight:400; font-size:.78rem; color:var(--mute); pointer-events:none; }
+
+  /* Numbered metric list: these numbers will match numbered joint dots on the video in phase 2 */
+  .met { display:flex; align-items:center; gap:10px; padding:5px 0; color:var(--mute); font-size:.93rem; }
+  .dot { width:22px; height:22px; border-radius:50%; border:2px solid var(--acc); color:var(--acc); display:inline-flex; align-items:center; justify-content:center; font-size:.75rem; font-weight:700; flex:0 0 auto; opacity:.6; }
+  .met span:last-child { margin-left:auto; font-size:.82rem; }
+
+  /* Replay controls under the video */
+  .scrubwrap { position:relative; margin:10px 2px 0; }
+  .scrubwrap input { width:100%; margin:0; }
+  .ticks { position:relative; height:14px; }
+  .ticks span { position:absolute; top:0; transform:translateX(-50%); font-size:.7rem; color:var(--acc); font-weight:700; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px 14px; margin:10px 0; }
+  .item { display:flex; justify-content:space-between; gap:10px; padding:11px 0; border-top:1px solid var(--line); cursor:pointer; }
   .item:first-child { border-top:0; }
-  .item small, .mute { color:var(--mute); }
-  .tag { font-weight:700; } .tag.topped { color:var(--bad); } .tag.fine { color:var(--acc); } .tag.other { color:var(--warn); }
-  #msg { color:var(--warn); min-height:1.3em; }
-  canvas#lines { touch-action:none; }
+  .item small { color:var(--mute); }
+  .tag { font-weight:700; } .tag.topped { color:var(--bad); } .tag.fine { color:var(--acc); } .tag.other { color:var(--warn); } .tag.none { color:var(--mute); font-weight:400; }
+  .filebtn { position:relative; overflow:hidden; display:inline-block; }
+  .filebtn input { position:absolute; inset:0; opacity:0; }
 </style>
 </head>
 <body>
 <main>
 
-  <section id="s-record">
-    <div class="box" id="stage">
-      <video id="live" autoplay muted playsinline></video>
-      <img id="ghost" alt="">
-      <div id="count"></div>
-      <div id="badge"></div>
+  <!-- RECORD -->
+  <section id="s-record" class="split">
+    <div class="vcol">
+      <div class="boxwrap"><div class="box" id="stage">
+        <video id="live" autoplay muted playsinline></video>
+        <img id="ghost" alt="">
+        <div id="count"></div>
+        <div id="badge"></div>
+      </div></div>
     </div>
-    <div class="seg" id="clubs">
-      <button data-club="Driver" class="on">Driver</button>
-      <button data-club="Iron">Iron</button>
-    </div>
-    <button class="go" id="go">Start swing</button>
-    <div class="row">
-      <label>Countdown <select id="cd"><option>3</option><option selected>5</option><option>8</option><option>10</option></select> s</label>
-      <label>Record <select id="len"><option>4</option><option selected>6</option><option>8</option><option>10</option></select> s</label>
-      <label><input type="checkbox" id="ghostOn" checked> Last setup overlay</label>
-      <button class="btn" id="flip" style="padding:7px 10px">Flip camera</button>
-    </div>
-    <div class="row" id="info"></div>
-    <div id="msg" aria-live="polite"></div>
+    <aside class="panel">
+      <button class="go" id="go">Start swing</button>
+      <div class="ph">Club</div>
+      <div class="seg big" id="clubs">
+        <button data-club="Driver">Driver</button><button data-club="Iron">Iron</button>
+      </div>
+      <div class="ph">Timer</div>
+      <div class="row">
+        <label>Countdown <select id="cd"><option>3</option><option selected>5</option><option>8</option><option>10</option><option>15</option></select> s</label>
+        <label>Record <select id="len"><option>4</option><option selected>6</option><option>8</option><option>10</option></select> s</label>
+      </div>
+      <div class="row">
+        <label><input type="checkbox" id="ghostOn" checked> Show last setup</label>
+        <button class="btn small" id="flip">Flip camera</button>
+      </div>
+      <div class="ph">Today</div>
+      <div id="today"></div>
+      <div class="row" id="info"></div>
+      <div class="note" id="msg" aria-live="polite"></div>
+      <div class="note" id="bknote"></div>
+    </aside>
   </section>
 
-  <section id="s-review" hidden>
-    <div class="box" id="rvwrap">
-      <video id="rv" playsinline muted></video>
-      <canvas id="lines"></canvas>
+  <!-- REVIEW -->
+  <section id="s-review" class="split" hidden>
+    <div class="vcol">
+      <div class="boxwrap"><div class="box" id="rvwrap">
+        <video id="rv" playsinline muted></video>
+        <canvas id="lines"></canvas>
+      </div></div>
+      <div class="scrubwrap">
+        <div class="ticks" id="ticks"></div>
+        <input type="range" id="scrub" min="0" max="1000" value="0" aria-label="Position in the swing">
+      </div>
+      <div class="row"><span id="time">0.00 / 0.00 s</span><span id="frame"></span></div>
+      <div class="seg">
+        <button id="back" aria-label="Back one frame">&#9664; Frame</button>
+        <button id="play">Play</button>
+        <button id="fwd" aria-label="Forward one frame">Frame &#9654;</button>
+        <button id="loop">Loop</button>
+      </div>
+      <div class="seg" id="rates">
+        <button data-r="1">1x</button><button data-r="0.5">1/2</button><button data-r="0.25">1/4</button><button data-r="0.1">1/10</button>
+      </div>
     </div>
-    <input type="range" id="scrub" min="0" max="1000" value="0">
-    <div class="row"><span id="time">0.00 / 0.00 s</span></div>
-    <div class="seg">
-      <button id="back">&#9664;&#9664; 1 frame</button>
-      <button id="play">Play</button>
-      <button id="fwd">1 frame &#9654;&#9654;</button>
-    </div>
-    <div class="seg" id="rates">
-      <button data-r="1">1x</button><button data-r="0.5">1/2</button><button data-r="0.25" class="on">1/4</button><button data-r="0.1">1/10</button>
-      <button id="loop">Loop</button>
-    </div>
-    <div class="row">Draw a line on the video by dragging your finger.
-      <button class="btn" id="undo" style="padding:7px 10px">Undo line</button>
-      <button class="btn" id="clear" style="padding:7px 10px">Clear lines</button></div>
-    <div class="card">
-      <div>How did the shot go?</div>
-      <div class="seg" id="outcome">
-        <button data-o="fine">Fine</button><button data-o="topped" class="topped">Topped</button><button data-o="other" class="other">Other</button>
+    <aside class="panel">
+      <div class="head" id="rvhead"></div>
+      <div class="mute" id="rvsub" style="font-size:.88rem"></div>
+
+      <div class="ph">How did the shot go?</div>
+      <div class="seg big" id="outcome">
+        <button data-o="fine">Fine</button><button data-o="topped">Topped</button><button data-o="other">Other</button>
       </div>
       <div class="seg" id="rclub">
         <button data-club="Driver">Driver</button><button data-club="Iron">Iron</button>
       </div>
-    </div>
-    <div class="seg">
-      <button class="btn" id="save">Save video file</button>
-      <button class="btn" id="del" style="color:var(--bad)">Delete swing</button>
-      <button class="btn" id="done">Done</button>
-    </div>
+
+      <div class="ph">Swing phases</div>
+      <div class="tabs" id="tabs">
+        <button data-p="address">Address<small>-</small></button>
+        <button data-p="top">Top<small>-</small></button>
+        <button data-p="impact">Impact<small>-</small></button>
+      </div>
+      <div class="row">
+        <button class="btn small" id="mark">Mark this frame</button>
+        <button class="btn small" id="unmark">Clear mark</button>
+      </div>
+      <div id="timing"></div>
+
+      <div class="ph">Body numbers</div>
+      <div class="met"><span class="dot">1</span><span>Head and chest rise</span><span>phase 2</span></div>
+      <div class="met"><span class="dot">2</span><span>Hip depth</span><span>phase 2</span></div>
+      <div class="met"><span class="dot">3</span><span>Spine angle</span><span>phase 2</span></div>
+      <div class="met"><span class="dot">4</span><span>Turn</span><span>phase 2</span></div>
+
+      <div class="ph">Lines</div>
+      <div class="row">Drag on the video to draw.
+        <button class="btn small" id="undo">Undo</button>
+        <button class="btn small" id="clear">Clear</button>
+      </div>
+
+      <div class="seg" style="margin-top:14px">
+        <button class="btn primary" id="next">Next swing</button>
+        <button class="btn" id="save">Save video</button>
+        <button class="btn danger" id="del">Delete</button>
+      </div>
+    </aside>
   </section>
 
+  <!-- HISTORY -->
   <section id="s-history" hidden>
     <h2>History</h2>
     <div class="card" id="stats"></div>
-    <div class="seg">
-      <button class="btn" id="export">Export log (JSON)</button>
+    <div class="card">
+      <div class="head">Backup</div>
+      <div class="mute" id="bkstatus" style="font-size:.92rem;margin:4px 0 8px"></div>
+      <div class="seg">
+        <button class="btn" id="bkNew">Back up new swings</button>
+        <button class="btn" id="bkAll">Back up everything</button>
+        <label class="btn filebtn">Restore<input type="file" id="restore" accept=".zip,application/zip"></label>
+      </div>
+      <button class="go" id="bkSave" hidden>Save backup file</button>
+      <div class="note" id="bkmsg" aria-live="polite"></div>
+      <p class="mute" style="font-size:.86rem;margin:6px 0 0">Videos stay on this phone, in Safari. Safari can clear them, so back up once a week and keep the file in Files or iCloud Drive. Restore adds any swings from a backup file that aren't already here.</p>
     </div>
-    <p class="mute" style="font-size:.9rem">Videos stay on this phone, in this browser. Safari can clear them if storage runs low, so save the ones you care about with "Save video file".</p>
     <div class="card" id="list"></div>
   </section>
 
@@ -125,6 +220,7 @@
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
   var wait = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
+  var each = function (list, fn) { Array.prototype.forEach.call(list, fn); };
 
   /* ---------- storage (on this phone only) ---------- */
   var dbp = new Promise(function (res, rej) {
@@ -149,6 +245,7 @@
   var putSwing = function (s) { return tx('swings', 'readwrite', function (st) { return st.put(s); }); };
   var getSwing = function (id) { return tx('swings', 'readonly', function (st) { return st.get(id); }); };
   var allSwings = function () { return tx('swings', 'readonly', function (st) { return st.getAll(); }); };
+  var allKeys = function () { return tx('swings', 'readonly', function (st) { return st.getAllKeys(); }); };
   var delSwing = function (id) { return tx('swings', 'readwrite', function (st) { return st.delete(id); }); };
   var kvGet = function (k) { return tx('kv', 'readonly', function (st) { return st.get(k); }); };
   var kvSet = function (k, v) { return tx('kv', 'readwrite', function (st) { return st.put(v, k); }); };
@@ -159,11 +256,14 @@
     set: function (k, v) { try { localStorage.setItem('gs.' + k, v); } catch (e) {} }
   };
 
-  /* ---------- layout helper: fit a box to a ratio inside the screen ---------- */
-  function fit(el, ratio, maxFrac) {
-    var availW = el.parentNode.clientWidth;
-    var maxH = Math.max(200, window.innerHeight * maxFrac);
-    var w = Math.min(availW, maxH * ratio);
+  /* ---------- layout: fit the video box to its ratio inside the space it has ---------- */
+  function landscape() { return window.matchMedia('(orientation: landscape) and (min-width: 600px)').matches; }
+  function fit(el, ratio, upright) {
+    var wrap = el.parentNode;
+    var aw = wrap.clientWidth;
+    var ah = landscape() ? wrap.clientHeight : Math.max(220, window.innerHeight * upright);
+    if (!aw || !ah) return;
+    var w = Math.min(aw, ah * ratio);
     el.style.width = Math.round(w) + 'px';
     el.style.height = Math.round(w / ratio) + 'px';
   }
@@ -175,19 +275,20 @@
     ['record', 'review', 'history'].forEach(function (n) { $('s-' + n).hidden = (n !== name); });
     $('n-record').className = (name === 'record' || name === 'review') ? 'on' : '';
     $('n-history').className = name === 'history' ? 'on' : '';
-    if (name === 'record') { startCamera(); refreshGhost(); fit($('stage'), camRatio, 0.56); }
+    if (name === 'record') { startCamera(); refreshGhost(); fitStage(); renderToday(); }
     else stopCamera();
-    if (name !== 'review') { cancelAnimationFrame(raf); var v = $('rv'); v.pause(); }
+    if (name !== 'review') { cancelAnimationFrame(raf); rv.pause(); }
     if (name === 'history') renderHistory();
-    window.scrollTo(0, 0);
+    $('s-' + name).parentNode.scrollTop = 0;
   }
-  $('n-record').onclick = function () { show('record'); };
-  $('n-history').onclick = function () { show('history'); };
+  $('n-record').onclick = function () { if (!recording) show('record'); };
+  $('n-history').onclick = function () { if (!recording) show('history'); };
 
   /* ---------- camera ---------- */
   var stream = null, facing = 'environment', camInfo = { w: 1080, h: 1920, fps: 30 }, camRatio = 9 / 16;
   var live = $('live');
   function say(t) { $('msg').textContent = t || ''; }
+  function fitStage() { fit($('stage'), camRatio, 0.56); }
   function stopCamera() {
     if (stream) { stream.getTracks().forEach(function (t) { t.stop(); }); stream = null; }
     live.srcObject = null;
@@ -201,13 +302,12 @@
       audio: false,
       video: { facingMode: { ideal: facing }, width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 60, min: 30 } }
     }).then(function (s) {
+      if (screen !== 'record') { s.getTracks().forEach(function (t) { t.stop(); }); return; }
       stream = s; live.srcObject = s;
       var st = s.getVideoTracks()[0].getSettings();
       camInfo = { w: st.width || 1080, h: st.height || 1920, fps: Math.round(st.frameRate || 30) };
       camRatio = camInfo.w / camInfo.h;
-      fit($('stage'), camRatio, 0.56);
-      $('info').textContent = 'Camera: ' + camInfo.w + 'x' + camInfo.h + ' at ' + camInfo.fps + ' fps';
-      say('');
+      fitStage(); showInfo(); say('');
       return live.play().catch(function () {});
     }).catch(function (e) {
       say(e && e.name === 'NotAllowedError'
@@ -215,11 +315,22 @@
         : 'Could not start the camera (' + (e && e.name ? e.name : 'error') + ').');
     });
   }
-  $('flip').onclick = function () { facing = facing === 'environment' ? 'user' : 'environment'; stopCamera(); startCamera(); };
-  window.addEventListener('resize', function () {
-    if (screen === 'record') fit($('stage'), camRatio, 0.56);
-    if (screen === 'review') { fitReview(); }
+  function showInfo() { $('info').textContent = 'Camera: ' + camInfo.w + 'x' + camInfo.h + ' at ' + camInfo.fps + ' fps'; }
+  // The picture turns when the phone turns, so follow the real size of the feed.
+  live.addEventListener('resize', function () {
+    if (live.videoWidth && live.videoHeight) {
+      camRatio = live.videoWidth / live.videoHeight;
+      camInfo.w = live.videoWidth; camInfo.h = live.videoHeight;
+      fitStage(); showInfo();
+    }
   });
+  $('flip').onclick = function () { if (recording) return; facing = facing === 'environment' ? 'user' : 'environment'; stopCamera(); startCamera(); };
+  function relayout() {
+    if (screen === 'record') fitStage();
+    if (screen === 'review') fitReview();
+  }
+  window.addEventListener('resize', relayout);
+  window.addEventListener('orientationchange', function () { setTimeout(relayout, 300); });
 
   /* ---------- sound and screen cues ---------- */
   var ac = null, silentEl = null;
@@ -272,17 +383,42 @@
     });
   }
 
-  /* ---------- tag pickers ---------- */
+  /* ---------- club and timer ---------- */
   var club = pref.get('club', 'Driver');
-  function paintClub() {
-    Array.prototype.forEach.call($('clubs').children, function (b) { b.className = b.dataset.club === club ? 'on' : ''; });
-  }
+  function paintClub() { each($('clubs').children, function (b) { b.className = b.dataset.club === club ? 'on' : ''; }); }
   paintClub();
-  $('clubs').onclick = function (e) { var c = e.target.dataset && e.target.dataset.club; if (c) { club = c; pref.set('club', c); paintClub(); } };
+  $('clubs').onclick = function (e) { var c = e.target.dataset && e.target.dataset.club; if (c && !recording) { club = c; pref.set('club', c); paintClub(); } };
   ['cd', 'len'].forEach(function (id) {
     $(id).value = pref.get(id, $(id).value);
     $(id).onchange = function () { pref.set(id, this.value); };
   });
+
+  /* ---------- today's tally ---------- */
+  function startOfDay() { var d = new Date(); d.setHours(0, 0, 0, 0); return d.getTime(); }
+  function rateText(list) {
+    var t = list.filter(function (s) { return s.outcome; });
+    var top = t.filter(function (s) { return s.outcome === 'topped'; }).length;
+    return t.length ? top + ' of ' + t.length + ' topped (' + Math.round(top / t.length * 100) + '%)' : 'none tagged yet';
+  }
+  function kv(label, value) {
+    var d = document.createElement('div'); d.className = 'kv';
+    var a = document.createElement('span'); a.textContent = label;
+    var b = document.createElement('b'); b.textContent = value;
+    d.appendChild(a); d.appendChild(b); return d;
+  }
+  function renderToday() {
+    Promise.all([allSwings(), kvGet('backup')]).then(function (r) {
+      var all = r[0], bk = r[1] || {}, today = all.filter(function (s) { return s.id >= startOfDay(); });
+      var el = $('today'); el.textContent = '';
+      el.appendChild(kv('Swings', String(today.length)));
+      ['Driver', 'Iron'].forEach(function (c) {
+        var m = today.filter(function (s) { return s.club === c; });
+        if (m.length) el.appendChild(kv(c, rateText(m)));
+      });
+      var stale = all.filter(function (s) { return s.id > (bk.maxId || 0) && s.id < Date.now() - 7 * 864e5; }).length;
+      $('bknote').textContent = stale ? stale + (stale === 1 ? ' swing has' : ' swings have') + ' gone more than a week without a backup. You can back up on the History tab.' : '';
+    }).catch(function () {});
+  }
 
   /* ---------- record ---------- */
   var recording = false, cancelFlag = false, stopNow = false;
@@ -302,6 +438,7 @@
 
   function runSwing() {
     if (!stream) { say('The camera is not on yet. Allow it and try again.'); startCamera(); return; }
+    if (!window.MediaRecorder) { say('This browser cannot record video. Update iOS, or open the page in Safari.'); return; }
     recording = true; cancelFlag = false; stopNow = false; say('');
     ensureAudio(); lockScreen();
     var cd = +$('cd').value, len = +$('len').value;
@@ -346,26 +483,27 @@
       var swing = {
         id: Date.now(), club: club, outcome: null, mime: type,
         w: camInfo.w, h: camInfo.h, fps: camInfo.fps, dur: (Date.now() - t0) / 1000,
-        lines: [], blob: new Blob(chunks, { type: type })
+        lines: [], marks: {}, blob: new Blob(chunks, { type: type })
       };
       endRun();
       return putSwing(swing).then(function () {
         return ghostBlob ? kvSet('ghost', ghostBlob) : null;
-      }).then(function () { openReview(swing.id); });
+      }).then(function () { openReview(swing.id, true); });
     });
   }
 
   /* ---------- review ---------- */
-  var cur = null, curUrl = null, lines = [], draft = null, raf = 0;
+  var cur = null, curUrl = null, lines = [], draft = null, raf = 0, tab = 'address';
   var rv = $('rv'), cv = $('lines'), ctx = cv.getContext('2d');
   function fitReview() {
     var r = (rv.videoWidth && rv.videoHeight) ? rv.videoWidth / rv.videoHeight : (cur ? cur.w / cur.h : 9 / 16);
-    fit($('rvwrap'), r, 0.55);
+    fit($('rvwrap'), r, 0.52);
     var dpr = window.devicePixelRatio || 1, el = $('rvwrap');
     cv.width = Math.round(el.clientWidth * dpr); cv.height = Math.round(el.clientHeight * dpr);
-    drawLines();
+    drawLines(); drawTicks();
   }
   function dur() { return (rv.duration && isFinite(rv.duration)) ? rv.duration : (cur ? cur.dur : 0); }
+  function fps() { return (cur && cur.fps) || 60; }
   function drawLines() {
     var dpr = window.devicePixelRatio || 1, W = cv.width, H = cv.height;
     ctx.clearRect(0, 0, W, H);
@@ -380,61 +518,140 @@
   }
   cv.addEventListener('pointerdown', function (e) { cv.setPointerCapture(e.pointerId); var p = point(e); draft = [p.x, p.y, p.x, p.y]; });
   cv.addEventListener('pointermove', function (e) { if (!draft) return; var p = point(e); draft[2] = p.x; draft[3] = p.y; drawLines(); });
-  cv.addEventListener('pointerup', function () {
+  function endDraw() {
     if (!draft) return;
     var d = Math.hypot((draft[2] - draft[0]) * cv.clientWidth, (draft[3] - draft[1]) * cv.clientHeight);
     if (d > 10) { lines.push(draft); saveCur(); }
     draft = null; drawLines();
-  });
-  function saveCur() { if (cur) { cur.lines = lines; putSwing(cur); } }
+  }
+  cv.addEventListener('pointerup', endDraw);
+  cv.addEventListener('pointercancel', function () { draft = null; drawLines(); });
+  function saveCur() { if (cur) { cur.lines = lines; return putSwing(cur); } return Promise.resolve(); }
   $('undo').onclick = function () { lines.pop(); saveCur(); drawLines(); };
   $('clear').onclick = function () { lines = []; saveCur(); drawLines(); };
 
   function paintReview() {
-    Array.prototype.forEach.call($('outcome').children, function (b) { b.className = (b.dataset.o === cur.outcome ? 'on ' : '') + b.dataset.o; });
-    Array.prototype.forEach.call($('rclub').children, function (b) { b.className = b.dataset.club === cur.club ? 'on' : ''; });
+    each($('outcome').children, function (b) { b.className = b.dataset.o === cur.outcome ? 'on' : ''; });
+    each($('rclub').children, function (b) { b.className = b.dataset.club === cur.club ? 'on' : ''; });
   }
-  $('outcome').onclick = function (e) { var o = e.target.dataset && e.target.dataset.o; if (o && cur) { cur.outcome = o; saveCur(); paintReview(); } };
-  $('rclub').onclick = function (e) { var c = e.target.dataset && e.target.dataset.club; if (c && cur) { cur.club = c; saveCur(); paintReview(); } };
+  $('outcome').onclick = function (e) { var o = e.target.dataset && e.target.dataset.o; if (o && cur) { cur.outcome = (cur.outcome === o ? null : o); saveCur(); paintReview(); } };
+  $('rclub').onclick = function (e) { var c = e.target.dataset && e.target.dataset.club; if (c && cur) { cur.club = c; saveCur(); paintReview(); paintHead(); } };
+
+  /* swing phases: marked by hand now, found automatically in phase 2 */
+  var PH = { address: 'Address', top: 'Top', impact: 'Impact' };
+  function marks() { if (cur && !cur.marks) cur.marks = {}; return cur ? cur.marks : {}; }
+  function paintTabs() {
+    var m = marks();
+    each($('tabs').children, function (b) {
+      var p = b.dataset.p;
+      b.className = p === tab ? 'on' : '';
+      b.querySelector('small').textContent = (m[p] !== undefined) ? m[p].toFixed(2) + ' s' : 'not marked';
+    });
+    $('mark').textContent = 'Mark this frame as ' + PH[tab];
+    var t = $('timing'); t.textContent = '';
+    var back = (m.top !== undefined && m.address !== undefined) ? m.top - m.address : null;
+    var down = (m.impact !== undefined && m.top !== undefined) ? m.impact - m.top : null;
+    if (back !== null && back > 0) t.appendChild(kv('Backswing', back.toFixed(2) + ' s'));
+    if (down !== null && down > 0) t.appendChild(kv('Downswing', down.toFixed(2) + ' s'));
+    if (back > 0 && down > 0) t.appendChild(kv('Tempo', (back / down).toFixed(1) + ' to 1'));
+    if (!t.childNodes.length) {
+      var d = document.createElement('div'); d.className = 'mute'; d.style.fontSize = '.88rem';
+      d.textContent = 'Step to a frame, pick a tab and mark it. Mark all three to see your timing.';
+      t.appendChild(d);
+    }
+    drawTicks();
+  }
+  function drawTicks() {
+    var el = $('ticks'); el.textContent = '';
+    var D = dur(), m = cur ? (cur.marks || {}) : {};
+    if (!D) return;
+    Object.keys(PH).forEach(function (p) {
+      if (m[p] === undefined) return;
+      var s = document.createElement('span');
+      s.textContent = PH[p].charAt(0);
+      s.style.left = (Math.min(1, m[p] / D) * 100) + '%';
+      el.appendChild(s);
+    });
+  }
+  $('tabs').onclick = function (e) {
+    var b = e.target.closest('button'); if (!b || !cur) return;
+    tab = b.dataset.p;
+    var m = marks();
+    if (m[tab] !== undefined) { rv.pause(); rv.currentTime = m[tab]; }
+    paintTabs();
+  };
+  $('mark').onclick = function () {
+    if (!cur) return;
+    rv.pause();
+    marks()[tab] = Math.round(rv.currentTime * 1000) / 1000;
+    saveCur();
+    if (tab === 'address') tab = 'top'; else if (tab === 'top') tab = 'impact';
+    paintTabs();
+  };
+  $('unmark').onclick = function () { if (!cur) return; delete marks()[tab]; saveCur(); paintTabs(); };
 
   function setRate(r) {
-    rv.playbackRate = r;
-    Array.prototype.forEach.call($('rates').querySelectorAll('[data-r]'), function (b) { b.className = (+b.dataset.r === r) ? 'on' : ''; });
+    rv.defaultPlaybackRate = r; rv.playbackRate = r; pref.set('rate', String(r));
+    each($('rates').querySelectorAll('[data-r]'), function (b) { b.className = (+b.dataset.r === r) ? 'on' : ''; });
   }
-  $('rates').onclick = function (e) {
-    if (e.target.dataset && e.target.dataset.r) setRate(+e.target.dataset.r);
-    if (e.target.id === 'loop') { rv.loop = !rv.loop; e.target.className = rv.loop ? 'on' : ''; }
-  };
+  function setLoop(on) { rv.loop = on; $('loop').className = on ? 'on' : ''; }
+  $('rates').onclick = function (e) { if (e.target.dataset && e.target.dataset.r) setRate(+e.target.dataset.r); };
+  $('loop').onclick = function () { setLoop(!rv.loop); };
   $('play').onclick = function () {
-    if (rv.paused) { if (rv.ended || rv.currentTime >= dur() - 0.05) rv.currentTime = 0; rv.play(); } else rv.pause();
+    if (rv.paused) { if (rv.ended || rv.currentTime >= dur() - 0.05) rv.currentTime = 0; rv.play().catch(function () {}); } else rv.pause();
   };
   rv.onplay = function () { $('play').textContent = 'Pause'; };
   rv.onpause = function () { $('play').textContent = 'Play'; };
   rv.onended = function () { $('play').textContent = 'Play'; };
-  function step(dir) { rv.pause(); var f = 1 / ((cur && cur.fps) || 60); rv.currentTime = Math.max(0, Math.min(dur(), rv.currentTime + dir * f)); }
+  function step(dir) { rv.pause(); rv.currentTime = Math.max(0, Math.min(dur(), rv.currentTime + dir / fps())); }
   $('back').onclick = function () { step(-1); };
   $('fwd').onclick = function () { step(1); };
   $('scrub').oninput = function () { rv.pause(); rv.currentTime = (this.value / 1000) * dur(); };
   function tickReview() {
     var D = dur();
-    if (D) { $('scrub').value = Math.round(rv.currentTime / D * 1000); $('time').textContent = rv.currentTime.toFixed(2) + ' / ' + D.toFixed(2) + ' s'; }
+    if (D) {
+      $('scrub').value = Math.round(rv.currentTime / D * 1000);
+      $('time').textContent = rv.currentTime.toFixed(2) + ' / ' + D.toFixed(2) + ' s';
+      $('frame').textContent = 'frame ' + Math.round(rv.currentTime * fps());
+    }
     raf = requestAnimationFrame(tickReview);
   }
 
-  function openReview(id) {
+  function fmtWhen(id) { return new Date(id).toLocaleString('en-CA', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }); }
+  function paintHead() {
+    if (!cur) return;
+    var me = cur;
+    allKeys().then(function (keys) {
+      var day = new Date(me.id); day.setHours(0, 0, 0, 0);
+      var n = keys.filter(function (k) { return k >= day.getTime() && k <= me.id; }).length;
+      var isToday = day.getTime() === startOfDay();
+      $('rvhead').textContent = 'Swing ' + n + (isToday ? ' today' : ' that day') + ' · ' + me.club;
+      $('rvsub').textContent = fmtWhen(me.id) + ' · ' + me.w + 'x' + me.h + ' at ' + me.fps + ' fps';
+    });
+  }
+
+  function openReview(id, fresh) {
     return getSwing(id).then(function (s) {
       if (!s) return;
-      cur = s; lines = s.lines || [];
+      cur = s; lines = s.lines || []; if (!cur.marks) cur.marks = {};
+      tab = cur.marks.address === undefined ? 'address' : cur.marks.top === undefined ? 'top' : cur.marks.impact === undefined ? 'impact' : 'address';
       if (curUrl) URL.revokeObjectURL(curUrl);
       curUrl = URL.createObjectURL(s.blob);
       show('review');
-      rv.onloadedmetadata = function () { fitReview(); rv.currentTime = 0; };
-      rv.src = curUrl; rv.load(); rv.loop = false; $('loop').className = '';
-      setRate(0.25); fitReview(); paintReview();
+      setLoop(!!fresh);
+      rv.onloadedmetadata = function () {
+        fitReview(); rv.currentTime = 0;
+        setRate(+pref.get('rate', '0.5'));
+        // Instant replay: a new swing plays by itself on a loop, so you can watch from where you swung.
+        if (fresh) rv.play().catch(function () {});
+      };
+      rv.src = curUrl; rv.load();
+      setRate(+pref.get('rate', '0.5'));
+      fitReview(); paintReview(); paintTabs(); paintHead();
       cancelAnimationFrame(raf); tickReview();
     });
   }
-  $('done').onclick = function () { show('record'); };
+  $('next').onclick = function () { show('record'); };
   $('del').onclick = function () {
     if (!cur || !confirm('Delete this swing from this phone?')) return;
     delSwing(cur.id).then(function () { cur = null; show('history'); });
@@ -442,57 +659,235 @@
   function download(blob, name) {
     var a = document.createElement('a'), u = URL.createObjectURL(blob);
     a.href = u; a.download = name; document.body.appendChild(a); a.click();
-    setTimeout(function () { URL.revokeObjectURL(u); a.remove(); }, 4000);
+    setTimeout(function () { URL.revokeObjectURL(u); a.remove(); }, 60000);
+  }
+  function ext(mime) { return /mp4/.test(mime || '') ? 'mp4' : 'webm'; }
+  function saveFile(blob, name, type) {
+    // On iPhone the share sheet offers Save to Files; elsewhere the file downloads.
+    try {
+      var f = new File([blob], name, { type: type });
+      if (navigator.canShare && navigator.canShare({ files: [f] })) {
+        return navigator.share({ files: [f], title: name }).catch(function (e) {
+          if (e && e.name === 'AbortError') throw e;
+          download(blob, name);
+        });
+      }
+    } catch (e) {}
+    download(blob, name);
+    return Promise.resolve();
   }
   $('save').onclick = function () {
     if (!cur) return;
-    var ext = /mp4/.test(cur.mime) ? 'mp4' : 'webm';
-    download(cur.blob, 'swing-' + cur.club.toLowerCase() + '-' + cur.id + '.' + ext);
+    saveFile(cur.blob, 'swing-' + cur.club.toLowerCase() + '-' + cur.id + '.' + ext(cur.mime), cur.mime).catch(function () {});
   };
 
+  /* ---------- backup file (a plain zip: the videos plus a log of every swing) ---------- */
+  var CRC = (function () {
+    var t = new Uint32Array(256);
+    for (var n = 0; n < 256; n++) { var c = n; for (var k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1); t[n] = c >>> 0; }
+    return t;
+  })();
+  function readBuf(blob) {
+    if (blob.arrayBuffer) return blob.arrayBuffer();
+    return new Promise(function (res, rej) { var r = new FileReader(); r.onload = function () { res(r.result); }; r.onerror = function () { rej(r.error); }; r.readAsArrayBuffer(blob); });
+  }
+  function crcBlob(blob) {
+    var crc = 0xFFFFFFFF, pos = 0, size = blob.size, CH = 4 * 1024 * 1024;
+    function next() {
+      if (pos >= size) return Promise.resolve((crc ^ 0xFFFFFFFF) >>> 0);
+      var part = blob.slice(pos, Math.min(size, pos + CH));
+      pos += CH;
+      return readBuf(part).then(function (buf) {
+        var u = new Uint8Array(buf);
+        for (var i = 0; i < u.length; i++) crc = CRC[(crc ^ u[i]) & 255] ^ (crc >>> 8);
+        return next();
+      });
+    }
+    return next();
+  }
+  function dosTime(d) {
+    return {
+      time: (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1),
+      date: ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate()
+    };
+  }
+  function makeZip(files, progress) {
+    // files: [{name, blob}], stored without compression because video is already compressed
+    var enc = new TextEncoder(), parts = [], central = [], offset = 0, dt = dosTime(new Date()), i = 0;
+    function one() {
+      if (i >= files.length) return Promise.resolve();
+      var f = files[i++], name = enc.encode(f.name);
+      if (progress) progress(i, files.length);
+      return crcBlob(f.blob).then(function (crc) {
+        var size = f.blob.size;
+        var lh = new DataView(new ArrayBuffer(30));
+        lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(6, 0x0800, true); lh.setUint16(8, 0, true);
+        lh.setUint16(10, dt.time, true); lh.setUint16(12, dt.date, true);
+        lh.setUint32(14, crc, true); lh.setUint32(18, size, true); lh.setUint32(22, size, true);
+        lh.setUint16(26, name.length, true); lh.setUint16(28, 0, true);
+        var ch = new DataView(new ArrayBuffer(46));
+        ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true); ch.setUint16(8, 0x0800, true);
+        ch.setUint16(10, 0, true); ch.setUint16(12, dt.time, true); ch.setUint16(14, dt.date, true);
+        ch.setUint32(16, crc, true); ch.setUint32(20, size, true); ch.setUint32(24, size, true);
+        ch.setUint16(28, name.length, true); ch.setUint32(42, offset, true);
+        parts.push(lh.buffer, name, f.blob);
+        central.push(ch.buffer, name);
+        offset += 30 + name.length + size;
+        return one();
+      });
+    }
+    return one().then(function () {
+      var cdSize = 0; central.forEach(function (p) { cdSize += p.byteLength; });
+      var end = new DataView(new ArrayBuffer(22));
+      end.setUint32(0, 0x06054b50, true);
+      end.setUint16(8, files.length, true); end.setUint16(10, files.length, true);
+      end.setUint32(12, cdSize, true); end.setUint32(16, offset, true);
+      return new Blob(parts.concat(central, [end.buffer]), { type: 'application/zip' });
+    });
+  }
+  function readZip(file) {
+    var tail = Math.min(file.size, 65557);
+    return readBuf(file.slice(file.size - tail)).then(function (buf) {
+      var v = new DataView(buf), at = -1;
+      for (var i = buf.byteLength - 22; i >= 0; i--) if (v.getUint32(i, true) === 0x06054b50) { at = i; break; }
+      if (at < 0) throw new Error('that file is not a swing backup.');
+      var count = v.getUint16(at + 10, true), cdSize = v.getUint32(at + 12, true), cdOff = v.getUint32(at + 16, true);
+      return readBuf(file.slice(cdOff, cdOff + cdSize)).then(function (cd) {
+        var c = new DataView(cd), p = 0, dec = new TextDecoder(), list = [];
+        for (var n = 0; n < count; n++) {
+          if (c.getUint32(p, true) !== 0x02014b50) throw new Error('the backup file looks damaged.');
+          var method = c.getUint16(p + 10, true), csize = c.getUint32(p + 20, true);
+          var nl = c.getUint16(p + 28, true), xl = c.getUint16(p + 30, true), cl = c.getUint16(p + 32, true), lo = c.getUint32(p + 42, true);
+          list.push({ name: dec.decode(new Uint8Array(cd, p + 46, nl)), method: method, size: csize, lo: lo });
+          p += 46 + nl + xl + cl;
+        }
+        return Promise.all(list.map(function (e) {
+          return readBuf(file.slice(e.lo, e.lo + 30)).then(function (h) {
+            var hv = new DataView(h), start = e.lo + 30 + hv.getUint16(26, true) + hv.getUint16(28, true);
+            e.data = file.slice(start, start + e.size);
+            return e;
+          });
+        }));
+      });
+    });
+  }
+
+  var pending = null;
+  function mb(n) { return (n / 1048576).toFixed(n < 10485760 ? 1 : 0) + ' MB'; }
+  function stamp(d) { var p = function (x) { return (x < 10 ? '0' : '') + x; }; return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + '-' + p(d.getHours()) + p(d.getMinutes()); }
+  function buildBackup(onlyNew) {
+    var bm = $('bkmsg'); $('bkSave').hidden = true; pending = null;
+    Promise.all([allSwings(), kvGet('backup')]).then(function (r) {
+      var bk = r[1] || {}, list = r[0].sort(function (a, b) { return a.id - b.id; });
+      if (onlyNew) list = list.filter(function (s) { return s.id > (bk.maxId || 0); });
+      if (!list.length) { bm.textContent = onlyNew ? 'Every swing is already in a backup.' : 'No swings to back up yet.'; return; }
+      var log = {
+        app: 'golf-swing-app', version: 1, created: new Date().toISOString(),
+        swings: list.map(function (s) {
+          return { id: s.id, time: new Date(s.id).toISOString(), club: s.club, outcome: s.outcome, mime: s.mime,
+            width: s.w, height: s.h, fps: s.fps, seconds: s.dur, lines: s.lines || [], marks: s.marks || {},
+            file: 'swings/' + s.id + '.' + ext(s.mime) };
+        })
+      };
+      var files = [{ name: 'swing-log.json', blob: new Blob([JSON.stringify(log, null, 2)], { type: 'application/json' }) }]
+        .concat(list.map(function (s) { return { name: 'swings/' + s.id + '.' + ext(s.mime), blob: s.blob }; }));
+      return makeZip(files, function (i, n) { bm.textContent = 'Packing ' + i + ' of ' + n + '...'; }).then(function (zip) {
+        if (zip.size > 3.9e9) { bm.textContent = 'This backup is too big for one file. Use "Back up new swings" more often.'; return; }
+        pending = { blob: zip, name: 'golf-swings-' + stamp(new Date()) + '.zip', maxId: list[list.length - 1].id, prevMax: bk.maxId || 0 };
+        bm.textContent = list.length + (list.length === 1 ? ' swing' : ' swings') + ', ' + mb(zip.size) + '. Tap Save, then choose Save to Files.';
+        $('bkSave').hidden = false;
+      });
+    }).catch(function (e) { bm.textContent = 'Backup failed: ' + (e && e.message ? e.message : e); });
+  }
+  $('bkNew').onclick = function () { buildBackup(true); };
+  $('bkAll').onclick = function () { buildBackup(false); };
+  $('bkSave').onclick = function () {
+    if (!pending) return;
+    var p = pending;
+    saveFile(p.blob, p.name, 'application/zip').then(function () {
+      return kvSet('backup', { at: Date.now(), maxId: Math.max(p.maxId, p.prevMax) });
+    }).then(function () {
+      $('bkSave').hidden = true; pending = null;
+      $('bkmsg').textContent = 'Backup saved.'; renderBackupStatus();
+    }).catch(function () { $('bkmsg').textContent = 'Not saved. Tap Save again when you are ready.'; });
+  };
+  function blobText(b) { return b.text ? b.text() : readBuf(b).then(function (x) { return new TextDecoder().decode(x); }); }
+  function restoreFrom(f) {
+    var bm = $('bkmsg');
+    bm.textContent = 'Reading the backup...';
+    var byName = {};
+    return readZip(f).then(function (entries) {
+      entries.forEach(function (e) { byName[e.name] = e; });
+      var logE = byName['swing-log.json'];
+      if (!logE || logE.method !== 0) throw new Error('that file is not a swing backup from this app.');
+      return Promise.all([blobText(logE.data), allKeys()]);
+    }).then(function (r) {
+      var log = JSON.parse(r[0]), have = {}, added = 0, skipped = 0, missing = 0;
+      r[1].forEach(function (k) { have[k] = true; });
+      var chain = Promise.resolve();
+      (log.swings || []).forEach(function (s) {
+        chain = chain.then(function () {
+          if (have[s.id]) { skipped++; return; }
+          var e = byName[s.file];
+          if (!e || e.method !== 0) { missing++; return; }
+          added++;
+          bm.textContent = 'Restoring ' + added + '...';
+          return putSwing({ id: s.id, club: s.club, outcome: s.outcome, mime: s.mime, w: s.width, h: s.height, fps: s.fps, dur: s.seconds,
+            lines: s.lines || [], marks: s.marks || {}, blob: new Blob([e.data], { type: s.mime }) });
+        });
+      });
+      return chain.then(function () {
+        bm.textContent = 'Restored ' + added + (added === 1 ? ' swing' : ' swings') + (skipped ? ', ' + skipped + ' already here' : '') + (missing ? ', ' + missing + ' missing from the file' : '') + '.';
+        renderHistory();
+        return { added: added, skipped: skipped, missing: missing };
+      });
+    }).catch(function (e) { bm.textContent = 'Restore failed: ' + (e && e.message ? e.message : e); });
+  }
+  $('restore').onchange = function () { var f = this.files && this.files[0]; this.value = ''; if (f) restoreFrom(f); };
+
   /* ---------- history ---------- */
-  function rate(list) {
-    var t = list.filter(function (s) { return s.outcome; });
-    var top = t.filter(function (s) { return s.outcome === 'topped'; }).length;
-    return t.length ? top + ' of ' + t.length + ' topped (' + Math.round(top / t.length * 100) + '%)' : 'no outcomes tagged yet';
+  function renderBackupStatus() {
+    Promise.all([allSwings(), kvGet('backup')]).then(function (r) {
+      var bk = r[1] || {}, unbacked = r[0].filter(function (s) { return s.id > (bk.maxId || 0); }).length;
+      var txt = bk.at ? 'Last backup ' + new Date(bk.at).toLocaleDateString('en-CA', { month: 'short', day: 'numeric' }) + '. ' : 'No backup yet. ';
+      txt += unbacked ? unbacked + (unbacked === 1 ? ' swing is' : ' swings are') + ' not in a backup.' : 'Every swing is in a backup.';
+      $('bkstatus').textContent = txt;
+    });
   }
   function renderHistory() {
+    renderBackupStatus();
     allSwings().then(function (all) {
       all.sort(function (a, b) { return b.id - a.id; });
       var week = Date.now() - 7 * 864e5, stats = $('stats');
       stats.textContent = '';
-      var h = document.createElement('div');
-      h.textContent = all.length + ' swings logged';
-      h.className = 'tag'; stats.appendChild(h);
+      var h = document.createElement('div'); h.className = 'head';
+      var bytes = 0; all.forEach(function (s) { bytes += (s.blob && s.blob.size) || 0; });
+      h.textContent = all.length + (all.length === 1 ? ' swing' : ' swings') + ' on this phone (' + mb(bytes) + ')';
+      stats.appendChild(h);
       ['Driver', 'Iron'].forEach(function (c) {
         var mine = all.filter(function (s) { return s.club === c; });
-        var d = document.createElement('div'); d.className = 'mute';
-        d.textContent = c + ': all time, ' + rate(mine) + '. Last 7 days, ' + rate(mine.filter(function (s) { return s.id >= week; })) + '.';
-        stats.appendChild(d);
+        if (!mine.length) return;
+        stats.appendChild(kv(c + ', last 7 days', rateText(mine.filter(function (s) { return s.id >= week; }))));
+        stats.appendChild(kv(c + ', all time', rateText(mine)));
       });
       var list = $('list'); list.textContent = '';
-      if (!all.length) { list.textContent = 'No swings yet. Record one on the first tab.'; return; }
+      if (!all.length) { list.textContent = 'No swings yet. Record one on the Record tab.'; return; }
       all.forEach(function (s) {
-        var row = document.createElement('div'); row.className = 'item'; row.style.cursor = 'pointer';
+        var row = document.createElement('div'); row.className = 'item';
         var l = document.createElement('div'), r = document.createElement('div');
-        l.textContent = new Date(s.id).toLocaleString('en-CA', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + ' · ' + s.club;
-        var sm = document.createElement('small'); sm.textContent = ' ' + s.dur.toFixed(1) + ' s'; l.appendChild(sm);
-        r.className = 'tag ' + (s.outcome || ''); r.textContent = s.outcome ? s.outcome : 'tag it';
+        l.textContent = fmtWhen(s.id) + ' · ' + s.club;
+        var sm = document.createElement('small'); sm.textContent = ' ' + (s.dur || 0).toFixed(1) + ' s'; l.appendChild(sm);
+        r.className = 'tag ' + (s.outcome || 'none'); r.textContent = s.outcome ? s.outcome : 'tag it';
         row.appendChild(l); row.appendChild(r);
-        row.onclick = function () { openReview(s.id); };
+        row.onclick = function () { openReview(s.id, false); };
         list.appendChild(row);
       });
     });
   }
-  $('export').onclick = function () {
-    allSwings().then(function (all) {
-      var out = all.map(function (s) { return { id: s.id, time: new Date(s.id).toISOString(), club: s.club, outcome: s.outcome, width: s.w, height: s.h, fps: s.fps, seconds: s.dur, lines: s.lines }; });
-      download(new Blob([JSON.stringify(out, null, 2)], { type: 'application/json' }), 'golf-swing-log.json');
-    });
-  };
 
   /* ---------- start ---------- */
   show('record');
+  window.__swingTest = { restoreFrom: restoreFrom, readZip: readZip, makeZip: makeZip, allSwings: allSwings };
 })();
 </script>
 </body>
