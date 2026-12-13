@@ -14,7 +14,7 @@
   html, body { margin:0; height:100%; background:var(--bg); color:var(--ink); font:16px/1.45 -apple-system, system-ui, sans-serif; }
   body { display:flex; flex-direction:column; height:100dvh; }
   main { flex:1; min-height:0; overflow-y:auto; padding:max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) 12px max(12px, env(safe-area-inset-left)); }
-  section[hidden] { display:none !important; }
+  [hidden] { display:none !important; }
   nav { display:flex; border-top:1px solid var(--line); background:var(--panel); padding-bottom:env(safe-area-inset-bottom); }
   nav button { flex:1; background:none; border:0; color:var(--mute); padding:13px 0; font-size:1rem; font-weight:600; }
   nav button.on { color:var(--acc); }
@@ -849,6 +849,7 @@
   function renderBackupStatus() {
     Promise.all([allSwings(), kvGet('backup')]).then(function (r) {
       var bk = r[1] || {}, unbacked = r[0].filter(function (s) { return s.id > (bk.maxId || 0); }).length;
+      if (!r[0].length) { $('bkstatus').textContent = 'Nothing to back up yet.'; return; }
       var txt = bk.at ? 'Last backup ' + new Date(bk.at).toLocaleDateString('en-CA', { month: 'short', day: 'numeric' }) + '. ' : 'No backup yet. ';
       txt += unbacked ? unbacked + (unbacked === 1 ? ' swing is' : ' swings are') + ' not in a backup.' : 'Every swing is in a backup.';
       $('bkstatus').textContent = txt;
